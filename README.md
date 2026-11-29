@@ -45,8 +45,7 @@ See [evaluation instructions](docs/evaluation.md) for accounting and review.
 
 Executed experiments export blinded candidate text and a blank ratings sheet.
 Ask independent reviewers to rate usefulness and feasibility, then keep their
-ratings alongside the protocol and raw outputs. No human ratings or successful
-paid experiment have been fabricated for this repository.
+ratings alongside the protocol and raw outputs. Independent human ratings and a completed paid comparison remain pending.
 
 ## Limits
 
