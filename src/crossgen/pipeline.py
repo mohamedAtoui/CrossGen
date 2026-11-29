@@ -130,6 +130,8 @@ async def run_pipeline(
     *,
     model: str | None = None,
     on_stage: Any | None = None,
+    omit_abstraction: bool = False,
+    omit_ranking: bool = False,
 ) -> PipelineResult:
     """Run the full 6-stage CrossGen pipeline.
 
@@ -159,7 +161,15 @@ async def run_pipeline(
 
     # Stage 2: Abstract (4 parallel lenses)
     await notify("abstract", 2, {"status": "running"})
-    abstractions = await abstract(analysis, model=model)
+    if omit_abstraction:
+        from .models import SAPPhIREAbstraction, BiologizeLens, WordTreeLens, TRIZLensResult
+        abstractions = AbstractionResult(
+            sapphire=SAPPhIREAbstraction(effect="not evaluated", phenomenon="not evaluated",
+                action=analysis.primary_function, abstraction_level="action"),
+            biologize=BiologizeLens(nature_questions=[]), wordtree=WordTreeLens(), triz=TRIZLensResult())
+        diagnostics["ablation"] = "omit_abstraction"
+    else:
+        abstractions = await abstract(analysis, model=model)
     await notify("abstract", 2, {"status": "done", "data": abstractions.model_dump()})
 
     # Stage 3: Expand
@@ -188,9 +198,13 @@ async def run_pipeline(
 
     # Stage 6: Evaluate
     await notify("evaluate", 6, {"status": "running"})
-    evaluation = await evaluate(
-        synthesis.solutions, mining_result.analogies, analysis, model=model,
-    )
+    if omit_ranking:
+        evaluation = EvaluationResult()
+        diagnostics["ablation"] = "omit_ranking"
+    else:
+        evaluation = await evaluate(
+            synthesis.solutions, mining_result.analogies, analysis, model=model,
+        )
     await notify("evaluate", 6, {"status": "done", "data": evaluation.model_dump()})
 
     return PipelineResult(

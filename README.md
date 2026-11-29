@@ -1,157 +1,68 @@
-<p align="center">
-  <img src="assets/banner.png" alt="CrossGen — from molecular biology to jet engines, structure is universal" width="700">
-</p>
+# CrossGen
 
-<h1 align="center">CrossGen</h1>
+Explore a problem through mechanisms from other fields. CrossGen decomposes the
+problem, develops several abstractions, finds candidate domains, maps analogies,
+and turns them into proposals with limitations and testable predictions.
 
-<p align="center">
-  <strong>Cross-Domain Idea Generator</strong><br>
-  Give it a problem. It finds solutions from unrelated fields — not by keyword matching,<br>
-  but by mapping the <em>structure</em> of how things work across domains.
-</p>
+It is an experimental idea-generation tool. The model's scores are not evidence
+of novelty or feasibility, and the pipeline has not been shown to outperform a
+simple prompt under an independently reviewed comparison.
 
-<p align="center">
-  <a href="#quick-start">Quick Start</a> · <a href="#how-it-works">How It Works</a> · <a href="#what-makes-it-interesting">Why It's Different</a>
-</p>
+## Run
 
----
-
-## How It Works
-
-A 6-stage pipeline that treats analogy as a rigorous transfer mechanism, not a creativity gimmick.
-
-```
-                        "How can we reduce hospital readmission rates?"
-                                            │
-                                ┌───────────┴───────────┐
-                                │   1. DECOMPOSE         │
-                                │   functions, constraints│
-                                │   contradictions, hooks │
-                                └───────────┬───────────┘
-                                            │
-               ┌────────────────────────────┼────────────────────────────┐
-               │              2. ABSTRACT (4 parallel lenses)            │
-               │                                                         │
-               │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌───────────┐  │
-               │  │ SAPPhIRE │ │Biologize │ │ WordTree │ │   TRIZ    │  │
-               │  │ science  │ │ biomimicry│ │ semantic │ │ 40 inv.  │  │
-               │  │principle │ │reframings│ │expansion │ │principles │  │
-               │  └────┬─────┘ └────┬─────┘ └────┬─────┘ └─────┬─────┘  │
-               └───────┼────────────┼────────────┼─────────────┼────────┘
-                       └────────────┼────────────┘             │
-                                    ▼                          │
-                        ┌───────────┴───────────┐              │
-                        │   3. EXPAND            │◄─────── 40 universal
-                        │   6-8 distant domains  │         principles +
-                        │   (biology, arts,      │         42 curated
-                        │    earth science...)   │         domains
-                        └───────────┬───────────┘
-                                    │
-          ┌─────────┬─────────┬─────┴─────┬─────────┬─────────┐
-          ▼         ▼         ▼           ▼         ▼         ▼
-     ┌─────────────────────────────────────────────────────────────┐
-     │  4. MINE (parallel per domain)                              │
-     │  Gentner's Structure-Mapping Theory:                        │
-     │  • map RELATIONS, not surface features                      │
-     │  • one-to-one correspondences                               │
-     │  • causal → functional → structural → constraint → process  │
-     │  • mandatory "where it breaks" (≥3 weak spots)              │
-     └────────────────────────┬────────────────────────────────────┘
-                              │
-     ┌────────────────────────┴────────────────────────────────────┐
-     │  5. SYNTHESIZE                                              │
-     │  analogy → numbered action steps                            │
-     │  + candidate inferences (Gentner)                           │
-     │  + testable, falsifiable predictions                        │
-     │  + research pointers (Scholar queries, key terms)           │
-     └────────────────────────┬────────────────────────────────────┘
-                              │
-     ┌────────────────────────┴────────────────────────────────────┐
-     │  6. EVALUATE                                                │
-     │  novelty × feasibility × structural depth × actionability   │
-     │  same-domain penalty (0.5×) → ranked solutions              │
-     └─────────────────────────────────────────────────────────────┘
-```
-
-The core idea: don't ask "what field is similar to mine" — instead, decompose the problem into domain-neutral *relations*, then search for domains where those same relations hold, even if everything on the surface looks completely different.
-
-## The Pipeline
-
-| # | Stage | What happens |
-|---|-------|-------------|
-| 1 | **Decompose** | Extracts functions, constraints, and contradictions from your problem |
-| 2 | **Abstract** | 4 parallel lenses reframe it: SAPPhIRE, Biologize, WordTree, TRIZ |
-| 3 | **Expand** | Identifies 6–8 high-distance candidate domains for analogical transfer |
-| 4 | **Mine** | Finds structural analogies in each domain (relations, not surface features) |
-| 5 | **Synthesize** | Converts analogies into concrete solutions with testable predictions |
-| 6 | **Evaluate** | Scores on novelty, feasibility, structural depth, and actionability |
-
-## What Makes It Interesting
-
-- **4 parallel abstraction lenses** — SAPPhIRE (scientific principles), Biologize (biomimicry), WordTree (semantic expansion), and TRIZ (contradiction resolution) all run concurrently
-- **Gentner's Structure-Mapping Theory enforced** — the Mining stage maps *relational* correspondences, not surface similarities. One-to-one mappings, systematic chains of relations, causal/functional/structural/constraint/process types
-- **Hybrid deterministic + LLM** — TRIZ contradiction matrix and 40 inventive principles are looked up, not hallucinated. The LLM handles what it's good at: reasoning over structure
-- **40 universal cross-domain principles + 42 curated domains** — feedback loops, phase transitions, self-organization, catalysis... each tagged with the domains where they appear
-- **Mandatory "where it breaks" honesty** — every analogy must state where it fails. The prompt requires at least 3 specific weak spots. Solutions must address them
-- **Testable predictions** — outputs Gentner's "candidate inferences": falsifiable predictions that emerge from the structural mapping, not just inspiration
-
-## Quick Start
+Python 3.11 or later, [uv](https://docs.astral.sh/uv/), and an authenticated Claude
+CLI are required. Generation uses the CLI's configured account and can incur
+usage charges or subscription limits.
 
 ```bash
-# Install
-uv sync
-
-# Solve a problem
-crossgen solve "How can we reduce hospital readmission rates?"
-
-# JSON output
-crossgen solve "How can we reduce hospital readmission rates?" --json
-
-# Browse principles
-crossgen principles list
-crossgen principles search "feedback"
-
-# Web UI with live streaming
-uvicorn web.app:app --host 0.0.0.0 --port 8000
+uv sync --frozen --extra dev
+uv run crossgen principles list
+uv run crossgen solve "Reduce missed clinic appointments without replacing the booking system"
+uv run pytest
 ```
 
-## Project Structure
+`principles list` and the tests are offline. `solve` makes model calls.
+For the local interface, run `uv run uvicorn web.app:app --port 8000`.
 
-```
-src/crossgen/
-├── cli.py                 # Typer CLI (solve, principles)
-├── models.py              # Pydantic models for all 6 stages
-├── pipeline.py            # Async orchestrator + SSE streaming
-├── knowledge/
-│   ├── domains.py         # 42 curated domains across 8 categories
-│   ├── principles.py      # 40 universal cross-domain principles
-│   └── triz.py            # 40 TRIZ inventive principles + contradiction matrix
-├── llm/
-│   ├── client.py          # Claude integration
-│   └── prompts.py         # All stage prompt templates
-└── stages/
-    ├── decompose.py       # Stage 1: functional decomposition
-    ├── abstract.py        # Stage 2: 4 parallel lenses
-    ├── expand.py          # Stage 3: domain discovery
-    ├── mine.py            # Stage 4: structural analogy mining
-    ├── synthesize.py      # Stage 5: solution generation
-    └── evaluate.py        # Stage 6: scoring & ranking
+## Compare the method
 
-web/
-├── app.py                 # FastAPI + SSE streaming
-├── templates/             # Jinja2 templates
-└── static/                # CSS + JS
+The experiment harness compares a simple prompt, the full pipeline, and versions
+without learned abstraction or ranking. Each arm receives the same declared
+cost ceiling. It records subprocess latency, provider-reported token/cost usage,
+failures, and conservative reservations when usage is unknown.
 
-tests/
-├── test_pipeline.py
-├── test_scoring.py
-└── test_stages.py
+```bash
+uv run python -m crossgen.benchmark \
+  --problem-file examples/clinic.txt --out artifacts/clinic-plan
 ```
 
-## Tech Stack
+This writes the protocol without model calls. A separate new output directory
+and `--execute` run the declared experiment. The defaults permit up to $3.20 per
+arm ($12.80 across four arms); inspect or lower those limits first.
+See [evaluation instructions](docs/evaluation.md) for accounting and review.
 
-Python 3.11+ · FastAPI · Typer · Rich · Pydantic v2 · SSE streaming · Claude
+## Human assessment
 
-## License
+Executed experiments export blinded candidate text and a blank ratings sheet.
+Ask independent reviewers to rate usefulness and feasibility, then keep their
+ratings alongside the protocol and raw outputs. Independent human ratings and a completed paid comparison remain pending.
 
-MIT
+## Limits
+
+Analogy can suggest a useful experiment without transferring the source mechanism
+correctly. Prior-work searches and engineering validation remain separate work.
+A five-star model score does not substitute for either. See the
+[tested failure modes](docs/failure-modes.md).
+
+The related [agent skill](https://github.com/mohamedAtoui/crossgen-skill) has nine
+instruction stages. This Python implementation has six and does not implement
+all of the skill's prior-work and evolution steps.
+
+## Structure
+
+- `src/crossgen/` — typed stage models, pipeline, CLI, and experiment harness.
+- `tests/` — mocked pipeline, mapping, scoring, and accounting checks.
+- `web/` — local FastAPI interface.
+- `examples/` — small problem inputs; `docs/` — evaluation details.
+
+MIT licensed.

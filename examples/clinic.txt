@@ -1,0 +1,4 @@
+Reduce missed clinic appointments within four weeks. Keep the existing booking
+software, collect no additional personal data, and avoid cancelling appointments
+merely because a patient does not answer a reminder. Propose small measurable
+pilots with explicit failure modes and staff-time requirements.
