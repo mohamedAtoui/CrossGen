@@ -5,6 +5,9 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import time
+
+from .budget import ACTIVE_BUDGET
 
 logger = logging.getLogger(__name__)
 
@@ -16,6 +19,7 @@ async def call_claude(
     *,
     model: str = DEFAULT_MODEL,
     system_prompt: str | None = None,
+    timeout_seconds: float = 120,
 ) -> str:
     """Call Claude via the `claude -p` CLI and return the result text.
 
@@ -28,33 +32,50 @@ async def call_claude(
         "--max-turns", "1",
         "--model", model,
     ]
+    budget = ACTIVE_BUDGET.get()
+    reservation = budget.reserve() if budget is not None else None
+    if budget is not None:
+        cmd.extend(["--max-budget-usd", str(budget.call_limit_usd),
+                    "--tools", "", "--strict-mcp-config", "--mcp-config", "{}"])
     if system_prompt:
         cmd.extend(["--system-prompt", system_prompt])
 
     logger.debug("Running: %s", " ".join(cmd[:6]) + "...")
 
-    proc = await asyncio.create_subprocess_exec(
-        *cmd,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-    )
-    stdout, stderr = await proc.communicate()
-
-    if proc.returncode != 0:
-        err_msg = stderr.decode().strip()
-        raise RuntimeError(f"claude -p failed (rc={proc.returncode}): {err_msg}")
-
-    raw = stdout.decode().strip()
-
-    # Parse JSON output format — extract the result text
+    started = time.perf_counter()
+    proc = None
+    payload = None
+    failed = True
     try:
-        data = json.loads(raw)
-        # claude --output-format json returns {"result": "...", ...}
-        if isinstance(data, dict) and "result" in data:
-            return data["result"]
+        proc = await asyncio.create_subprocess_exec(
+            *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+        )
+        try:
+            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout_seconds)
+        except (asyncio.TimeoutError, asyncio.CancelledError):
+            proc.kill()
+            await proc.communicate()
+            raise
+        if proc.returncode != 0:
+            raise RuntimeError(f"claude -p failed (rc={proc.returncode}): {stderr.decode().strip()}")
+        raw = stdout.decode().strip()
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError:
+            failed = False
+            return raw
+        if isinstance(data, dict):
+            payload = data
+            if data.get("is_error"):
+                raise RuntimeError("Claude returned an unsuccessful completion")
+            if "result" in data:
+                failed = False
+                return data["result"]
+        failed = False
         return raw
-    except json.JSONDecodeError:
-        return raw
+    finally:
+        if budget is not None and reservation is not None:
+            budget.finish(reservation, payload, time.perf_counter() - started, failed)
 
 
 def _strip_code_fences(text: str) -> str:
